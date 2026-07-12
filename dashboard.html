@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#6366f1" />
+  <title>Dashboard • Document Vault</title>
+  <link rel="icon" href="images/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    /* ── Dropdown fix — text always dark ─────────────────────────────────── */
+    select.input option {
+      background: #1e1e2e;
+      color: #f0f4ff;
+    }
+    [data-theme="light"] select.input option {
+      background: #ffffff;
+      color: #0f172a;
+    }
+
+    /* ── Image Preview Modal ──────────────────────────────────────────────── */
+    #preview-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      background: rgba(0,0,0,0.88);
+      backdrop-filter: blur(6px);
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    #preview-modal.open { display: flex; }
+
+    .modal-box {
+      position: relative;
+      max-width: 92vw;
+      max-height: 90vh;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 24px 80px rgba(0,0,0,0.7);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      background: rgba(0,0,0,0.3);
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .modal-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #f0f4ff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .modal-actions { display: flex; gap: 8px; flex-shrink: 0; }
+
+    .modal-close {
+      background: rgba(248,113,113,0.2);
+      border: 1px solid rgba(248,113,113,0.35);
+      color: #f87171;
+      border-radius: 8px;
+      padding: 6px 13px;
+      cursor: pointer;
+      font-size: 0.82rem;
+      font-weight: 600;
+      transition: 0.2s;
+    }
+    .modal-close:hover { background: rgba(248,113,113,0.35); }
+
+    .modal-dl {
+      background: rgba(99,102,241,0.2);
+      border: 1px solid rgba(99,102,241,0.35);
+      color: #a5b4fc;
+      border-radius: 8px;
+      padding: 6px 13px;
+      cursor: pointer;
+      font-size: 0.82rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: 0.2s;
+    }
+    .modal-dl:hover { background: rgba(99,102,241,0.35); }
+
+    .modal-body {
+      overflow: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+      min-height: 0;
+      padding: 8px;
+    }
+
+    #modal-img {
+      max-width: 100%;
+      max-height: 80vh;
+      object-fit: contain;
+      border-radius: 8px;
+    }
+
+    #modal-pdf {
+      width: 88vw;
+      height: 80vh;
+      border: none;
+      border-radius: 8px;
+      display: none;
+    }
+
+    /* Close on backdrop click */
+    #preview-modal { cursor: zoom-out; }
+    .modal-box { cursor: default; }
+  </style>
+</head>
+<body>
+
+<!-- ── Image Preview Modal ──────────────────────────────────────────────── -->
+<div id="preview-modal" onclick="closeModal(event)">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span class="modal-title" id="modal-title">Document</span>
+      <div class="modal-actions">
+        <a class="modal-dl" id="modal-dl-btn" download>⬇ Download</a>
+        <button class="modal-close" onclick="closeModalDirect()">✕ Close</button>
+      </div>
+    </div>
+    <div class="modal-body">
+      <img id="modal-img" src="" alt="Preview" />
+    </div>
+  </div>
+</div>
+
+<!-- ── Topbar ───────────────────────────────────────────────────────────── -->
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="topbar-brand">
+      <div class="icon">🔐</div>
+      <span>Document Vault</span>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-ghost btn-sm" id="themeToggle">🌙</button>
+      <button class="btn btn-ghost btn-sm" onclick="logout()">Logout</button>
+    </div>
+  </div>
+</header>
+
+<!-- ── Hero ─────────────────────────────────────────────────────────────── -->
+<section class="hero">
+  <div class="hero-inner">
+    <div class="hero-copy">
+      <p class="eyebrow hero-eyebrow">Welcome back</p>
+      <h1 class="hero-title">Hey, <span id="hero-user">User</span> 👋</h1>
+      <p class="hero-sub">Your private document space — secure, organised, always accessible.</p>
+      <div class="hero-btns">
+        <a href="#documents" class="btn btn-primary">📄 View Documents</a>
+        <a href="#categories" class="btn btn-ghost">📂 Categories</a>
+      </div>
+      <div class="hero-stats">
+        <div class="hero-stat">
+          <strong id="stat-total">0</strong>
+          <span>Documents</span>
+        </div>
+        <div class="hero-stat">
+          <strong id="stat-cats">0</strong>
+          <span>Categories</span>
+        </div>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <img src="images/profile.png" alt="Profile" />
+    </div>
+  </div>
+</section>
+
+<!-- ── Main ─────────────────────────────────────────────────────────────── -->
+<main class="main-content">
+
+  <!-- Stats -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-icon">📄</div>
+      <div class="stat-value" id="s-total">0</div>
+      <div class="stat-label">Total Documents</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">📚</div>
+      <div class="stat-value" id="s-edu">0</div>
+      <div class="stat-label">Education</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">🪪</div>
+      <div class="stat-value" id="s-id">0</div>
+      <div class="stat-label">Identity</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">💼</div>
+      <div class="stat-value" id="s-career">0</div>
+      <div class="stat-label">Career</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">💰</div>
+      <div class="stat-value" id="s-finance">0</div>
+      <div class="stat-label">Finance</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">🗂️</div>
+      <div class="stat-value" id="s-personal">0</div>
+      <div class="stat-label">Personal</div>
+    </div>
+  </div>
+
+  <!-- Two col: Categories + Recent -->
+  <div class="two-col">
+    <div class="card" id="categories">
+      <div class="panel-header">
+        <h3>📂 Categories</h3>
+        <p class="muted" style="margin-top:4px;">Click to filter documents</p>
+      </div>
+      <div class="cat-grid" id="cat-grid"></div>
+    </div>
+    <div class="card">
+      <div class="panel-header">
+        <h3>🕒 Recent Documents</h3>
+        <p class="muted" style="margin-top:4px;">Last added files</p>
+      </div>
+      <ul class="recent-list" id="recent-list">
+        <li style="color:var(--text-muted);font-size:0.88rem;">No documents yet.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Documents -->
+  <div id="documents">
+    <div class="section-head">
+      <h3>📄 All Documents</h3>
+      <div class="filter-row">
+        <input class="input" id="search" placeholder="🔍 Search..." oninput="render()" />
+        <select class="input" id="filter-cat" onchange="render()">
+          <option value="">All Categories</option>
+          <option value="Education">Education</option>
+          <option value="Identity">Identity</option>
+          <option value="Career">Career</option>
+          <option value="Finance">Finance</option>
+          <option value="Personal">Personal</option>
+        </select>
+        <select class="input" id="filter-type" onchange="render()">
+          <option value="">All Types</option>
+          <option value="PDF">PDF</option>
+          <option value="Image">Image</option>
+          <option value="Word">Word</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+    </div>
+    <div class="doc-grid" id="doc-grid"></div>
+  </div>
+
+</main>
+
+<script src="documents/documents.js"></script>
+<script>
+  // ── Auth guard ─────────────────────────────────────────────────────────
+  if (sessionStorage.getItem('vault_auth') !== 'true') location.href = 'login.html';
+  const user = sessionStorage.getItem('vault_user') || 'User';
+  document.getElementById('hero-user').textContent = user;
+  function logout() { sessionStorage.clear(); location.href = 'login.html'; }
+
+  // ── Theme ──────────────────────────────────────────────────────────────
+  const themeBtn = document.getElementById('themeToggle');
+  const applyTheme = t => {
+    document.documentElement.setAttribute('data-theme', t);
+    themeBtn.textContent = t === 'light' ? '🌙' : '☀️';
+  };
+  applyTheme(localStorage.getItem('vault_theme') || 'dark');
+  themeBtn.onclick = () => {
+    const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    localStorage.setItem('vault_theme', next);
+    applyTheme(next);
+  };
+
+  // ── Modal ──────────────────────────────────────────────────────────────
+  function openPreview(url, name) {
+    document.getElementById('modal-img').src   = url;
+    document.getElementById('modal-title').textContent = name;
+    // Download button — fetch as blob for local files
+    const dlBtn = document.getElementById('modal-dl-btn');
+    dlBtn.href     = url;
+    dlBtn.download = name;
+    document.getElementById('preview-modal').classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeModalDirect() {
+    document.getElementById('preview-modal').classList.remove('open');
+    document.getElementById('modal-img').src = '';
+    document.body.style.overflow = '';
+  }
+
+  function closeModal(e) {
+    if (e.target === document.getElementById('preview-modal')) closeModalDirect();
+  }
+
+  // ESC to close
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModalDirect(); });
+
+  // ── Download helper ────────────────────────────────────────────────────
+  function downloadFile(url, name) {
+    // For local files: fetch + blob approach so browser triggers download
+    fetch(url)
+      .then(r => r.blob())
+      .then(blob => {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = name;
+        a.click();
+        URL.revokeObjectURL(a.href);
+      })
+      .catch(() => {
+        // fallback
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = name;
+        a.click();
+      });
+  }
+
+  // ── Helpers ────────────────────────────────────────────────────────────
+  let activeCategory = '';
+  const ICONS     = { PDF: '📄', Image: '🖼️', Word: '📝', Other: '📎' };
+  const CAT_EMOJI = { Education: '📚', Identity: '🪪', Career: '💼', Finance: '💰', Personal: '🗂️' };
+
+  function fileUrl(f) {
+    return f.startsWith('coca/') ? f : 'documents/' + encodeURIComponent(f);
+  }
+
+  function countBy(cat) { return DOCUMENTS.filter(d => d.category === cat).length; }
+
+  // ── Stats ──────────────────────────────────────────────────────────────
+  function renderStats() {
+    document.getElementById('stat-total').textContent = DOCUMENTS.length;
+    document.getElementById('s-total').textContent    = DOCUMENTS.length;
+    document.getElementById('s-edu').textContent      = countBy('Education');
+    document.getElementById('s-id').textContent       = countBy('Identity');
+    document.getElementById('s-career').textContent   = countBy('Career');
+    document.getElementById('s-finance').textContent  = countBy('Finance');
+    document.getElementById('s-personal').textContent = countBy('Personal');
+    document.getElementById('stat-cats').textContent  =
+      [...new Set(DOCUMENTS.map(d => d.category))].length;
+  }
+
+  // ── Categories ─────────────────────────────────────────────────────────
+  function renderCategories() {
+    const cats = ['Education', 'Identity', 'Career', 'Finance', 'Personal'];
+    document.getElementById('cat-grid').innerHTML = cats.map(c => `
+      <div class="cat-card ${activeCategory === c ? 'active' : ''}" onclick="filterCat('${c}')">
+        <div class="cat-emoji">${CAT_EMOJI[c] || '📁'}</div>
+        <div class="cat-name">${c}</div>
+        <div class="cat-count">${countBy(c)} files</div>
+      </div>`).join('');
+  }
+
+  function filterCat(cat) {
+    activeCategory = activeCategory === cat ? '' : cat;
+    document.getElementById('filter-cat').value = activeCategory;
+    render();
+  }
+
+  // ── Recent ─────────────────────────────────────────────────────────────
+  function renderRecent() {
+    const recent = [...DOCUMENTS].sort((a,b) => new Date(b.date)-new Date(a.date)).slice(0,5);
+    document.getElementById('recent-list').innerHTML = recent.length === 0
+      ? '<li style="color:var(--text-muted);font-size:0.88rem;">No documents yet.</li>'
+      : recent.map(d => `
+          <li class="recent-item">
+            <span class="ri-icon">${ICONS[d.type]||'📎'}</span>
+            <span class="ri-name">${d.name}</span>
+            <span class="ri-date">${d.date}</span>
+          </li>`).join('');
+  }
+
+  // ── Documents grid ─────────────────────────────────────────────────────
+  function render() {
+    const q    = (document.getElementById('search').value||'').toLowerCase();
+    const cat  = document.getElementById('filter-cat').value;
+    const type = document.getElementById('filter-type').value;
+    activeCategory = cat;
+    renderCategories();
+
+    const filtered = DOCUMENTS.filter(d =>
+      (!q    || d.name.toLowerCase().includes(q) || d.category.toLowerCase().includes(q)) &&
+      (!cat  || d.category === cat) &&
+      (!type || d.type === type)
+    );
+
+    const grid = document.getElementById('doc-grid');
+
+    if (filtered.length === 0) {
+      grid.innerHTML = `
+        <div class="empty-state" style="grid-column:1/-1">
+          <div class="es-icon">📭</div>
+          <p>${DOCUMENTS.length === 0
+            ? 'No documents yet.'
+            : 'No documents match your search.'}</p>
+        </div>`;
+      return;
+    }
+
+    grid.innerHTML = filtered.map(doc => {
+      const url     = doc.driveLink ? doc.driveLink : fileUrl(doc.file);
+      const isDrive = !!doc.driveLink;
+      const storage = isDrive ? '☁️ Drive' : '📁 Local';
+
+      // Preview button — Drive opens new tab, local opens modal
+      const previewBtn = isDrive
+        ? `<a class="btn btn-primary btn-sm" href="${url}" target="_blank">👁 Preview</a>`
+        : `<button class="btn btn-primary btn-sm" onclick="openPreview('${url}','${doc.name.replace(/'/g,"\\'")}')">👁 Preview</button>`;
+
+      // Download button
+      const dlBtn = isDrive
+        ? `<a class="btn btn-ghost btn-sm" href="${url.replace('/view','').replace('?usp=sharing','')}&export=download" target="_blank">⬇ Download</a>`
+        : `<button class="btn btn-ghost btn-sm" onclick="downloadFile('${url}','${(doc.originalName||doc.name+'.jpg').replace(/'/g,"\\'")}')">⬇ Download</button>`;
+
+      return `
+      <div class="doc-card">
+        <div class="doc-card-top">
+          <div class="doc-icon ${doc.type.toLowerCase()}">${ICONS[doc.type]||'📎'}</div>
+          <div class="doc-info" style="flex:1;min-width:0">
+            <h4 style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${doc.name}</h4>
+            <p class="meta">${doc.category} • ${doc.type} • ${doc.size}</p>
+            <p class="meta">${doc.date} • ${storage}</p>
+          </div>
+          <span class="badge badge-accent">${doc.type}</span>
+        </div>
+        <div class="doc-card-actions">
+          ${previewBtn}
+          ${dlBtn}
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  // ── Init ───────────────────────────────────────────────────────────────
+  renderStats();
+  renderCategories();
+  renderRecent();
+  render();
+</script>
+</body>
+</html>
